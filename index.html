@@ -388,13 +388,35 @@
       if (col !== 0) y += pitch;
       y += 4;
     }
+    const BRAND_MSG = {   // short brand messages shown at the end of the PDF (edit the wording here)
+      'Haworth': 'Workplaces designed around people: furniture and spaces that help teams focus, collaborate and thrive.',
+      'BuzziSpace': 'Acoustic design that brings calm to busy spaces, with a growing range made in India.',
+      'HushOffice': 'Acoustic pods and booths that give people private, quiet space to focus in the open office.',
+      'Cappellini': 'Italian contemporary design: iconic furniture for spaces that make a statement.'
+    };
+    function brandNotes(){
+      const seen = []; items.forEach(p => { const n = String(p.brand || '').split('|')[0].trim(); if (BRAND_MSG[n] && !seen.includes(n)) seen.push(n); });
+      if (!seen.length) return;
+      const lineH = 4.6, blockH = n => 5.2 + doc.splitTextToSize(BRAND_MSG[n], W - 2 * M - 4).length * lineH + 4;
+      const need = 12 + seen.reduce((a, n) => a + blockH(n), 0);
+      if (y + need > H - 16) newPage();
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(255, 255, 255); doc.text('About the brands in your selection', M, y);
+      doc.setDrawColor(70, 70, 70); doc.setLineWidth(.3); doc.line(M, y + 2.4, W - M, y + 2.4); y += 9;
+      seen.forEach(n => {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...ORANGE); doc.text(n, M, y);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(185, 185, 185);
+        const ls = doc.splitTextToSize(BRAND_MSG[n], W - 2 * M - 4); doc.text(ls, M, y + 5.2); y += blockH(n);
+      });
+    }
     newPage();
     section('India made products | BIS', ind, true);
     section('All other products', oth, false);
+    brandNotes();
     return doc.output('datauristring').split('base64,')[1];
   }
   async function notify(liked, v){
-    const pdf = '';
+    let pdf = '';
+    if (v.email) { try { pdf = await buildSummaryPdf(liked); } catch (e) { console.error(e); } }
     try {
       const r = await fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ org: v.org, role: v.role, email: v.email, products: liked.map(p => p.name), pdf }) });
