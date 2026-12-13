@@ -415,11 +415,9 @@
     return doc.output('datauristring').split('base64,')[1];
   }
   async function notify(liked, v){
-    let pdf = '';
-    if (v.email) { try { pdf = await buildSummaryPdf(liked); } catch (e) { console.error(e); } }
     try {
       const r = await fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ org: v.org, role: v.role, email: v.email, products: liked.map(p => p.name), pdf }) });
+        body: JSON.stringify({ org: v.org, role: v.role, email: v.email, products: liked.map(p => p.name), items: liked.map(p => ({ name: p.name, brand: p.brand, image: p.image })) }) });
       return r.ok;
     } catch (e) { return false; }
   }
@@ -492,5 +490,6 @@
   document.addEventListener('keydown', function(e){ if(c.parentNode && (e.key==='Enter'||e.key==='Escape'||e.key===' ')) close(); });
 })();
 </script>
+<script src="js/admin.js"></script>
 </body>
 </html>
